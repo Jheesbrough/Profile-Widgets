@@ -1,7 +1,14 @@
 {
   "widgets": {
     "screenshots": {
-      "urls": ["https://jheesbrough.dev"]
+      "urls": ["https://jae.sh"]
+    },
+    "languages": {
+      "username": "Jheesbrough",
+      "includePrivate": true,
+      "count": 8,
+      "exclude": ["HTML", "Jupyter Notebook", "TeX"],
+      "excludeRepos": []
     }
   }
 }
