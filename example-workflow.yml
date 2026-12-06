@@ -17,23 +17,23 @@ jobs:
       # Copy this file into YOUR profile repo at
       # .github/workflows/generate-profile-widgets.yml
       - name: Checkout profile repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Profile-Widgets is a PRIVATE repo. The default GITHUB_TOKEN is scoped
       # to this repository only, so a fine-grained PAT with
       # "Contents: Read-only" on Profile-Widgets is required here.
       # Store it in this repo under Settings > Secrets > Actions.
       - name: Checkout Profile-Widgets
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Jheesbrough/Profile-Widgets
           path: .profile-widgets
           token: ${{ secrets.WIDGETS_REPO_TOKEN }}
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Install dependencies
         working-directory: .profile-widgets
@@ -45,8 +45,13 @@ jobs:
         working-directory: .profile-widgets
         run: npx puppeteer browsers install chrome
 
+      # The languages widget needs a token. To count private repos, use a
+      # fine-grained PAT you own with access to all repositories and
+      # "Metadata: Read-only". Store it as WIDGETS_GITHUB_TOKEN.
       - name: Generate widgets
         working-directory: .profile-widgets
+        env:
+          WIDGETS_GITHUB_TOKEN: ${{ secrets.WIDGETS_GITHUB_TOKEN }}
         run: npm start
 
       - name: Copy widgets into the profile repo

@@ -9,19 +9,30 @@ export const captureScreenshot = async (url, outputPath, options = {}) => {
     args: ['--no-sandbox'],
   });
 
-  const page = await browser.newPage();
-  await page.setViewport(viewport);
-  await page.goto(url, { waitUntil: ['domcontentloaded', 'networkidle2'] });
+  let screenshotBuffer;
+  try {
+    const page = await browser.newPage();
+    await page.setViewport(viewport);
+    const response = await page.goto(url, { waitUntil: ['domcontentloaded', 'networkidle2'] });
 
-  if (wait) {
-    await new Promise((resolve) => setTimeout(resolve, wait));
+    // Never save an error page as the widget.
+    if (!response || !response.ok()) {
+      throw new Error(`${url} returned ${response ? response.status() : 'no response'}`);
+    }
+
+    if (wait) {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+
+    screenshotBuffer = await page.screenshot({ encoding: 'base64' });
+  } finally {
+    await browser.close();
   }
 
   let content = null;
   let image = null;
   const metadata = { height: null, width: null };
 
-  const screenshotBuffer = await page.screenshot({ encoding: 'base64' });
   const svgContent = `
         <svg xmlns="http://www.w3.org/2000/svg" width="${viewport.width}" height="${viewport.height}">
             <image href="data:image/png;base64,${screenshotBuffer}" width="${viewport.width}" height="${viewport.height}"/>
@@ -30,7 +41,6 @@ export const captureScreenshot = async (url, outputPath, options = {}) => {
   fs.writeFileSync(outputPath, svgContent.trim());
   console.log(`Screenshot saved to ${outputPath}`);
 
-  await browser.close();
   return {
     image,
     content,
