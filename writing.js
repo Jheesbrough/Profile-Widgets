@@ -81,7 +81,7 @@ const formatDate = (date) =>
     ? date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
     : null;
 
-export const renderWritingCard = (posts, { title = 'Latest Writing', width = 450 } = {}) => {
+const layoutPosts = (posts, { title, width, titleLines = 2, descriptionLines }) => {
   const padding = 25;
   const textWidth = width - padding * 2;
   const parts = [];
@@ -96,7 +96,7 @@ export const renderWritingCard = (posts, { title = 'Latest Writing', width = 450
       parts.push(`<line x1="${padding}" y1="${y}" x2="${width - padding}" y2="${y}" class="rule"/>`);
     }
     y += 22;
-    for (const line of wrap(post.title, 14, textWidth, 2)) {
+    for (const line of wrap(post.title, 14, textWidth, titleLines)) {
       parts.push(`<text x="${padding}" y="${y}" class="post">${escapeXml(line)}</text>`);
       y += 19;
     }
@@ -105,15 +105,42 @@ export const renderWritingCard = (posts, { title = 'Latest Writing', width = 450
       parts.push(`<text x="${padding}" y="${y - 2}" class="meta">${escapeXml(wrap(meta, 11, textWidth, 1)[0])}</text>`);
       y += 17;
     }
-    for (const line of wrap(post.description, 12, textWidth, 2)) {
+    for (const line of wrap(post.description, 12, textWidth, descriptionLines)) {
       parts.push(`<text x="${padding}" y="${y}" class="desc">${escapeXml(line)}</text>`);
       y += 17;
     }
   });
 
-  const height = Math.max(y + 8, 120);
+  return { parts, contentHeight: y + 8 };
+};
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title">
+// With a fixed height (to line up with the cards beside it), show as many
+// posts as fit, shortening summaries and then titles to one line before
+// dropping a post.
+const SQUEEZE = [
+  { titleLines: 2, descriptionLines: 2 },
+  { titleLines: 2, descriptionLines: 1 },
+  { titleLines: 1, descriptionLines: 1 },
+];
+
+const fitPosts = (posts, options, height) => {
+  for (let count = posts.length; count >= 1; count--) {
+    for (const squeeze of SQUEEZE) {
+      const layout = layoutPosts(posts.slice(0, count), { ...options, ...squeeze });
+      if (layout.contentHeight <= height) return layout;
+    }
+  }
+  return layoutPosts(posts.slice(0, 1), { ...options, ...SQUEEZE.at(-1) });
+};
+
+export const renderWritingCard = (posts, { title = 'Latest Writing', width = 450, height } = {}) => {
+  const options = { title, width };
+  const { parts, contentHeight } = height
+    ? fitPosts(posts, options, height)
+    : layoutPosts(posts, { ...options, descriptionLines: 2 });
+  const cardHeight = height ? Math.max(height, contentHeight) : Math.max(contentHeight, 120);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${cardHeight}" viewBox="0 0 ${width} ${cardHeight}" role="img" aria-labelledby="title">
   <title id="title">${escapeXml(title)}</title>
   <style>
     .title { font: 600 18px ${FONT}; fill: ${THEME.title}; }
@@ -122,7 +149,7 @@ export const renderWritingCard = (posts, { title = 'Latest Writing', width = 450
     .desc { font: 400 12px ${FONT}; fill: ${THEME.text}; }
     .rule { stroke: ${THEME.rule}; stroke-width: 1; }
   </style>
-  <rect x="0.5" y="0.5" rx="4.5" width="${width - 1}" height="${height - 1}" fill="${THEME.background}"/>
+  <rect x="0.5" y="0.5" rx="4.5" width="${width - 1}" height="${cardHeight - 1}" fill="${THEME.background}"/>
   ${parts.join('\n  ')}
 </svg>
 `;
@@ -139,6 +166,6 @@ export const generateWritingWidget = async (settings, outputPath) => {
   if (posts.length === 0) {
     throw new Error(`${settings.feed} has no posts`);
   }
-  fs.writeFileSync(outputPath, renderWritingCard(posts, { title: settings.title }));
+  fs.writeFileSync(outputPath, renderWritingCard(posts, { title: settings.title, width: settings.width, height: settings.height }));
   console.log(`Writing widget saved to ${outputPath}`);
 };

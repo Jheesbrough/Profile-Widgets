@@ -19,7 +19,9 @@
     "writing": {
       "feed": "https://jae.sh/rss.xml",
       "count": 3,
-      "title": "Latest Writing"
+      "title": "Latest Writing",
+      "width": 450,
+      "height": 210
     }
   }
 }
