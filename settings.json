@@ -1,14 +1,25 @@
 {
   "widgets": {
     "screenshots": {
-      "urls": ["https://jae.sh"]
+      "urls": [
+        "https://jae.sh"
+      ]
     },
     "languages": {
       "username": "Jheesbrough",
       "includePrivate": true,
       "count": 8,
-      "exclude": ["HTML", "Jupyter Notebook", "TeX"],
+      "exclude": [
+        "HTML",
+        "Jupyter Notebook",
+        "TeX"
+      ],
       "excludeRepos": []
+    },
+    "writing": {
+      "feed": "https://jae.sh/rss.xml",
+      "count": 3,
+      "title": "Latest Writing"
     }
   }
 }

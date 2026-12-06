@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { captureScreenshot } from './screenshot.js';
 import { generateLanguagesWidget } from './languages.js';
+import { generateWritingWidget } from './writing.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,6 +39,12 @@ const main = async () => {
     const folderName = ensureFolder(path.join('widgets', 'languages'));
     const outputPath = path.join(__dirname, folderName, 'top-languages.svg');
     await generateLanguagesWidget(settings.widgets.languages, outputPath);
+  }
+
+  if (settings.widgets.writing) {
+    const folderName = ensureFolder(path.join('widgets', 'writing'));
+    const outputPath = path.join(__dirname, folderName, 'latest-posts.svg');
+    await generateWritingWidget(settings.widgets.writing, outputPath);
   }
 };
 
