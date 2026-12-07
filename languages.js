@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { THEME, PADDING, escapeXml, openSvg, renderFrame } from './theme.js';
 
 const API_URL = 'https://api.github.com/graphql';
 
@@ -19,20 +20,6 @@ const QUERY = `
     }
   }
 `;
-
-const THEME = {
-  background: '#151515',
-  title: '#ffffff',
-  text: '#9f9f9f',
-  other: '#6e7681',
-};
-
-const escapeXml = (value) =>
-  String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 
 const graphql = async (token, variables) => {
   const response = await fetch(API_URL, {
@@ -104,7 +91,10 @@ export const collectLanguages = async ({ token, username, includePrivate, exclud
   return [...totals.values()].sort((a, b) => b.size - a.size || a.name.localeCompare(b.name));
 };
 
-export const renderLanguagesCard = (languages, { count = 8, title = 'Most Used Languages' } = {}) => {
+export const renderLanguagesCard = (
+  languages,
+  { count = 8, title = 'Most Used Languages', label = 'GitHub', width = 440, columns = 3 } = {},
+) => {
   const total = languages.reduce((sum, lang) => sum + lang.size, 0);
   if (total === 0) {
     throw new Error('No language data to render');
@@ -116,52 +106,44 @@ export const renderLanguagesCard = (languages, { count = 8, title = 'Most Used L
     shown.push({ name: 'Other', color: THEME.other, size: otherSize });
   }
 
-  const width = 350;
-  const padding = 25;
-  const barWidth = width - padding * 2;
-  const barY = 55;
-  const rowsTop = 85;
-  const rowHeight = 25;
-  const columnX = [padding, padding + 165];
-  const rows = Math.ceil(shown.length / 2);
-  const height = rowsTop + (rows - 1) * rowHeight + 25;
+  const barWidth = width - PADDING * 2;
+  const barY = 50;
+  const rowsTop = 90;
+  const rowHeight = 24;
+  const columnWidth = barWidth / columns;
+  const rows = Math.ceil(shown.length / columns);
+  const height = rowsTop + (rows - 1) * rowHeight + 22;
 
   let offset = 0;
   const segments = shown
     .map((lang) => {
       const segmentWidth = (lang.size / total) * barWidth;
-      const rect = `<rect x="${(padding + offset).toFixed(2)}" y="${barY}" width="${segmentWidth.toFixed(2)}" height="8" fill="${lang.color}"/>`;
+      const rect = `<rect x="${(PADDING + offset).toFixed(2)}" y="${barY}" width="${segmentWidth.toFixed(2)}" height="8" fill="${lang.color}"/>`;
       offset += segmentWidth;
       return rect;
     })
-    .join('\n      ');
+    .join('\n    ');
 
   const legend = shown
     .map((lang, index) => {
-      const x = columnX[index % 2];
-      const y = rowsTop + Math.floor(index / 2) * rowHeight;
+      const x = PADDING + (index % columns) * columnWidth;
+      const y = rowsTop + Math.floor(index / columns) * rowHeight;
       const percent = ((lang.size / total) * 100).toFixed(1);
       return [
-        `<circle cx="${x + 5}" cy="${y - 4}" r="5" fill="${lang.color}"/>`,
-        `<text x="${x + 16}" y="${y}" class="lang">${escapeXml(lang.name)} <tspan class="pct">${percent}%</tspan></text>`,
+        `<circle cx="${(x + 4).toFixed(2)}" cy="${y - 4}" r="4" fill="${lang.color}"/>`,
+        `<text x="${(x + 14).toFixed(2)}" y="${y}" font-size="12"><tspan font-weight="600" fill="${THEME.text}">${escapeXml(lang.name)}</tspan><tspan dx="6" fill="${THEME.muted}">${percent}%</tspan></text>`,
       ].join('\n    ');
     })
     .join('\n    ');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title">
-  <title id="title">${escapeXml(title)}</title>
-  <style>
-    .title { font: 600 18px 'Segoe UI', Ubuntu, Sans-Serif; fill: ${THEME.title}; }
-    .lang { font: 400 11px 'Segoe UI', Ubuntu, Sans-Serif; fill: ${THEME.text}; }
-    .pct { fill: ${THEME.text}; opacity: 0.8; }
-  </style>
-  <rect x="0.5" y="0.5" rx="4.5" width="${width - 1}" height="${height - 1}" fill="${THEME.background}"/>
-  <text x="${padding}" y="35" class="title">${escapeXml(title)}</text>
+  return `${openSvg({ width, height, title })}
+  ${renderFrame({ width, height, title, label })}
   <clipPath id="bar">
-    <rect x="${padding}" y="${barY}" width="${barWidth}" height="8" rx="4"/>
+    <rect x="${PADDING}" y="${barY}" width="${barWidth}" height="8" rx="4"/>
   </clipPath>
   <g clip-path="url(#bar)">
-      ${segments}
+    <rect x="${PADDING}" y="${barY}" width="${barWidth}" height="8" fill="${THEME.track}"/>
+    ${segments}
   </g>
   <g>
     ${legend}
@@ -178,6 +160,15 @@ export const generateLanguagesWidget = async (settings, outputPath) => {
     exclude: settings.exclude,
     excludeRepos: settings.excludeRepos,
   });
-  fs.writeFileSync(outputPath, renderLanguagesCard(languages, { count: settings.count, title: settings.title }));
+  fs.writeFileSync(
+    outputPath,
+    renderLanguagesCard(languages, {
+      count: settings.count,
+      title: settings.title,
+      label: settings.label,
+      width: settings.width,
+      columns: settings.columns,
+    }),
+  );
   console.log(`Languages widget saved to ${outputPath}`);
 };
