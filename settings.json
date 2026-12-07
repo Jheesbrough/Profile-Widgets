@@ -14,14 +14,16 @@
         "Jupyter Notebook",
         "TeX"
       ],
-      "excludeRepos": []
+      "excludeRepos": [],
+      "width": 440,
+      "columns": 3
     },
     "writing": {
       "feed": "https://jae.sh/rss.xml",
       "count": 3,
       "title": "Latest Writing",
-      "width": 450,
-      "height": 210
+      "width": 440,
+      "height": 160
     }
   }
 }
